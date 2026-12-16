@@ -3,18 +3,22 @@
   "private": true,
   "version": "1.0.0",
   "type": "webhost",
-  "scripts": {
-    "dev": "vite --host 0.0.0.0",
-    "dev:api": "tsx watch server/index.ts",
-    "build": "vite build",
-    "preview": "vite preview",
-    "db:setup": "tsx scripts/setup-db.ts",
-    "db:migrate": "prisma migrate dev",
-    "admin:create": "tsx scripts/create-admin.ts",
-    "test:imports": "node --import tsx --test server/csv-import.test.ts server/academic-metrics.test.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
-    "format": "oxfmt"
-  },
+  
+"scripts": {
+  "dev": "vite --host 0.0.0.0",
+  "dev:api": "tsx watch server/index.ts",
+  "start": "tsx server/index.ts",
+  "build": "vite build",
+  "preview": "vite preview",
+  "db:setup": "tsx scripts/setup-db.ts",
+  "db:migrate": "prisma migrate dev",
+  "db:deploy": "prisma migrate deploy",
+  "admin:create": "tsx scripts/create-admin.ts",
+  "test:imports": "node --import tsx --test server/csv-import.test.ts server/academic-metrics.test.ts",
+  "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+  "format": "oxfmt"
+},
+
   "dependencies": {
     "@prisma/client": "^6.19.3",
     "bcryptjs": "^3.0.3",

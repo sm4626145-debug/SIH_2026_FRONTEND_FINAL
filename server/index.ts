@@ -1,3 +1,4 @@
+
 import { app } from "./app";
 import { env } from "./env";
 import { prisma } from "./prisma";
@@ -5,8 +6,14 @@ import { prisma } from "./prisma";
 async function start(): Promise<void> {
   await prisma.$connect();
 
-  const server = app.listen(env.API_PORT, "127.0.0.1", () => {
-    console.log(`SkillBridge API listening at http://127.0.0.1:${env.API_PORT}`);
+  const port = Number(process.env.PORT ?? env.API_PORT);
+
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error("Invalid server port");
+  }
+
+  const server = app.listen(port, "0.0.0.0", () => {
+    console.log(`SkillBridge API listening on port ${port}`);
   });
 
   const shutdown = () => {
