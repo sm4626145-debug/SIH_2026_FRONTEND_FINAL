@@ -1,0 +1,15 @@
+ALTER TABLE `Opportunity`
+  MODIFY `kind` ENUM(
+    'INTERNSHIP',
+    'FULL_TIME',
+    'APPRENTICESHIP',
+    'PROJECT',
+    'FDP',
+    'FACULTY_INTERNSHIP',
+    'CONSULTANCY',
+    'RESEARCH'
+  ) NOT NULL;
+
+ALTER TABLE `Opportunity`
+  ADD COLUMN `deadline` DATE NULL,
+  ADD COLUMN `seats` INTEGER NULL;

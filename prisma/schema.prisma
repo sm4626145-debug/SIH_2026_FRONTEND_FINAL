@@ -1,0 +1,664 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider          = "mysql"
+  url               = env("MIGRATION_DATABASE_URL")
+  shadowDatabaseUrl = env("SHADOW_DATABASE_URL")
+}
+
+enum UserRole {
+  CANDIDATE
+  INDUSTRY
+  ACADEMICIAN
+  INSTITUTION
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  PENDING
+  SUSPENDED
+}
+
+enum OpportunityKind {
+  INTERNSHIP
+  FULL_TIME
+  APPRENTICESHIP
+  PROJECT
+  FDP
+  FACULTY_INTERNSHIP
+  CONSULTANCY
+  RESEARCH
+}
+
+enum OpportunityStatus {
+  OPEN
+  CLOSED
+}
+
+enum LearningProgramType {
+  CERTIFICATION
+  COURSE
+  MENTORSHIP
+  WORKSHOP
+}
+
+enum LearningProgramStatus {
+  OPEN
+  CLOSED
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  SHORTLISTED
+  REJECTED
+  ACCEPTED
+  WITHDRAWN
+}
+
+enum AssessmentType {
+  SELF_RATING
+  KNOWLEDGE_CHECK
+}
+
+enum CandidateProjectStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum MentorshipRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+}
+
+enum InnovationChallengeStatus {
+  OPEN
+  CLOSED
+  CANCELLED
+}
+
+enum ChallengeEntryType {
+  INDIVIDUAL
+  TEAM
+}
+
+enum ChallengeEntryStatus {
+  DRAFT
+  SUBMITTED
+  SHORTLISTED
+  SELECTED
+  REJECTED
+  WITHDRAWN
+}
+
+enum ChallengeInvitationStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+}
+
+enum AcademicPublicationStatus {
+  PUBLISHED
+  UNDER_REVIEW
+  PREPRINT
+}
+
+enum AcademicResearchProjectStatus {
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+}
+
+enum AcademicRecognitionType {
+  AWARD
+  MEMBERSHIP
+  PATENT
+}
+
+enum AcademicResearchInterestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+}
+
+model User {
+  id                           String                           @id @default(cuid()) @db.VarChar(30)
+  email                        String                           @unique @db.VarChar(191)
+  name                         String                           @db.VarChar(191)
+  passwordHash                 String                           @db.VarChar(255)
+  role                         UserRole
+  status                       AccountStatus                    @default(ACTIVE)
+  createdAt                    DateTime                         @default(now())
+  updatedAt                    DateTime                         @updatedAt
+  candidateProfile             CandidateProfile?
+  company                      Company?                         @relation("CompanyOwner")
+  academicianProfile           AcademicianProfile?
+  academicCourses              AcademicCourse[]
+  academicPublications         AcademicPublication[]
+  academicResearchProjects    AcademicResearchProject[]
+  academicRecognitions        AcademicRecognition[]
+  academicSkillDemandSnapshots AcademicSkillDemandSnapshot[]
+  institutionProfile           InstitutionProfile?
+  learningProgramEnrollments  LearningProgramEnrollment[]
+  academicResearchInterests   AcademicResearchInterest[]
+  academicPlacementReports    AcademicPlacementReport[]
+  postedOpportunities          Opportunity[]                    @relation("EmployerPostedOpportunities")
+  applications                 Application[]                    @relation("CandidateApplications")
+  assessmentAttempts           AssessmentAttempt[]
+  candidateProjects            CandidateProject[]
+  candidateCertifications      CandidateCertification[]
+  portfolioLinks               PortfolioLink[]
+  collaborationEvents          CollaborationEvent[]             @relation("CollaborationEventOwner")
+  eventRegistrations           CollaborationEventRegistration[]
+  mentorProfile                MentorProfile?                   @relation("MentorProfileOwner")
+  mentorshipRequests           MentorshipRequest[]              @relation("CandidateMentorshipRequests")
+  ownedChallengeEntries        ChallengeEntry[]                 @relation("ChallengeEntryOwner")
+  challengeInvitations         ChallengeTeamInvitation[]
+  reviewedAccountRequests      User[]                           @relation("AccountApprovals")
+  reviewedBy                   User?                            @relation("AccountApprovals", fields: [reviewedById], references: [id], onDelete: SetNull)
+  reviewedById                 String?                          @db.VarChar(30)
+
+  @@index([role, status])
+}
+
+model CandidateProfile {
+  userId             String  @id @db.VarChar(30)
+  candidateId        String? @unique @db.VarChar(100)
+  university         String  @db.VarChar(191)
+  course             String? @db.VarChar(191)
+  studyYear          String? @db.VarChar(40)
+  bio                String? @db.Text
+  location           String? @db.VarChar(191)
+  skills             String  @db.Text
+  employerSearchable Boolean @default(false)
+  user               User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Company {
+  id                   String                @id @default(cuid()) @db.VarChar(30)
+  name                 String                @db.VarChar(191)
+  sector               String?               @db.VarChar(100)
+  contactDesignation   String?               @db.VarChar(100)
+  ownerId              String                @unique @db.VarChar(30)
+  owner                User                  @relation("CompanyOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  opportunities        Opportunity[]
+  learningPrograms     LearningProgram[]
+  innovationChallenges InnovationChallenge[]
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+}
+
+model AcademicianProfile {
+  userId      String  @id @db.VarChar(30)
+  employeeId  String  @unique @db.VarChar(100)
+  department  String  @db.VarChar(191)
+  designation String? @db.VarChar(100)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model AcademicPublication {
+  id        String                    @id @default(cuid()) @db.VarChar(30)
+  ownerId   String                    @db.VarChar(30)
+  title     String                    @db.VarChar(191)
+  venue     String                    @db.VarChar(191)
+  year      Int
+  citations Int                       @default(0)
+  status    AcademicPublicationStatus @default(PUBLISHED)
+  owner     User                      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt DateTime                  @default(now())
+  updatedAt DateTime                  @updatedAt
+
+  @@index([ownerId, year])
+}
+
+model AcademicResearchProject {
+  id            String                         @id @default(cuid()) @db.VarChar(30)
+  ownerId       String                         @db.VarChar(30)
+  title         String                         @db.VarChar(191)
+  funder        String?                        @db.VarChar(191)
+  fundingAmount Decimal?                       @db.Decimal(15, 2)
+  status        AcademicResearchProjectStatus  @default(ACTIVE)
+  progress      Int                            @default(0)
+  startsAt      DateTime?                      @db.Date
+  endsAt        DateTime?                      @db.Date
+  teamSize      Int?
+  owner         User                           @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime                       @default(now())
+  updatedAt     DateTime                       @updatedAt
+
+  @@index([ownerId, updatedAt])
+}
+
+model AcademicRecognition {
+  id              String                 @id @default(cuid()) @db.VarChar(30)
+  ownerId         String                 @db.VarChar(30)
+  type            AcademicRecognitionType
+  title           String                 @db.VarChar(191)
+  organization    String?                @db.VarChar(191)
+  year            Int
+  referenceNumber String?                @db.VarChar(100)
+  status          String?                @db.VarChar(100)
+  owner           User                   @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt       DateTime               @default(now())
+  updatedAt       DateTime               @updatedAt
+
+  @@index([ownerId, type, year])
+}
+
+model AcademicCourse {
+  id               String                          @id @default(cuid()) @db.VarChar(30)
+  ownerId          String                          @db.VarChar(30)
+  title            String                          @db.VarChar(191)
+  courseCode       String?                         @db.VarChar(40)
+  owner            User                            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  skills           AcademicCourseSkill[]
+  enrollmentCounts AcademicCourseEnrollmentCount[]
+  createdAt        DateTime                        @default(now())
+  updatedAt        DateTime                        @updatedAt
+
+  @@index([ownerId, updatedAt])
+}
+
+model AcademicCourseSkill {
+  id       String         @id @default(cuid()) @db.VarChar(30)
+  courseId String         @db.VarChar(30)
+  name     String         @db.VarChar(60)
+  course   AcademicCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, name])
+  @@index([courseId])
+}
+
+model AcademicCourseEnrollmentCount {
+  id            String         @id @default(cuid()) @db.VarChar(30)
+  courseId      String         @db.VarChar(30)
+  term          String         @db.VarChar(80)
+  enrolledCount Int
+  reportDate    DateTime       @db.Date
+  sourceName    String         @db.VarChar(191)
+  importedAt    DateTime       @default(now())
+  course        AcademicCourse @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, term])
+  @@index([courseId, reportDate])
+}
+
+model AcademicSkillDemandSnapshot {
+  id                   String                     @id @default(cuid()) @db.VarChar(30)
+  ownerId              String                     @db.VarChar(30)
+  sourceName           String                     @db.VarChar(191)
+  reportingPeriodStart DateTime                   @db.Date
+  reportingPeriodEnd   DateTime                   @db.Date
+  importedAt           DateTime                   @default(now())
+  owner                User                       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  skills               AcademicSkillDemandValue[]
+
+  @@index([ownerId, importedAt])
+}
+
+model AcademicSkillDemandValue {
+  id           String                      @id @default(cuid()) @db.VarChar(30)
+  snapshotId   String                      @db.VarChar(30)
+  skill        String                      @db.VarChar(60)
+  demandWeight Decimal                     @db.Decimal(18, 6)
+  snapshot     AcademicSkillDemandSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, skill])
+  @@index([snapshotId])
+}
+
+model InstitutionProfile {
+  userId               String  @id @db.VarChar(30)
+  institutionName      String  @db.VarChar(191)
+  contactPerson        String  @db.VarChar(191)
+  institutionType      String? @db.VarChar(100)
+  affiliatedUniversity String? @db.VarChar(191)
+  user                 User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  placementReports      InstitutionPlacementReport[]
+  skillDemandSnapshots  InstitutionSkillDemandSnapshot[]
+}
+
+model InstitutionPlacementReport {
+  id                 String   @id @default(cuid()) @db.VarChar(30)
+  institutionOwnerId String   @db.VarChar(30)
+  reportingYear      Int
+  department         String   @db.VarChar(191)
+  cohortSize         Int
+  placedCount        Int
+  averagePackageLpa  Decimal? @db.Decimal(8, 2)
+  highestPackageLpa  Decimal? @db.Decimal(8, 2)
+  institution        InstitutionProfile @relation(fields: [institutionOwnerId], references: [userId], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([institutionOwnerId, reportingYear, department])
+  @@index([institutionOwnerId, reportingYear])
+}
+
+model InstitutionSkillDemandSnapshot {
+  id                   String                        @id @default(cuid()) @db.VarChar(30)
+  institutionOwnerId   String                        @db.VarChar(30)
+  sourceName           String                        @db.VarChar(191)
+  reportingPeriodStart DateTime                      @db.Date
+  reportingPeriodEnd   DateTime                      @db.Date
+  importedAt           DateTime                      @default(now())
+  institution          InstitutionProfile            @relation(fields: [institutionOwnerId], references: [userId], onDelete: Cascade)
+  skills               InstitutionSkillDemandValue[]
+
+  @@index([institutionOwnerId, importedAt])
+}
+
+model InstitutionSkillDemandValue {
+  id         String                       @id @default(cuid()) @db.VarChar(30)
+  snapshotId String                       @db.VarChar(30)
+  skill      String                       @db.VarChar(60)
+  demandWeight Decimal                     @db.Decimal(18, 6)
+  snapshot   InstitutionSkillDemandSnapshot @relation(fields: [snapshotId], references: [id], onDelete: Cascade)
+
+  @@unique([snapshotId, skill])
+  @@index([snapshotId])
+}
+
+model Opportunity {
+  id           String            @id @default(cuid()) @db.VarChar(30)
+  companyId    String            @db.VarChar(30)
+  createdById  String            @db.VarChar(30)
+  title        String            @db.VarChar(191)
+  kind         OpportunityKind
+  description  String            @db.Text
+  duration     String?           @db.VarChar(100)
+  stipend      String?           @db.VarChar(100)
+  location     String?           @db.VarChar(191)
+  deadline     DateTime?         @db.Date
+  seats        Int?
+  skills       String            @db.Text
+  status       OpportunityStatus @default(OPEN)
+  company      Company           @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  createdBy    User              @relation("EmployerPostedOpportunities", fields: [createdById], references: [id], onDelete: Cascade)
+  applications Application[]
+  academicResearchInterests AcademicResearchInterest[]
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  @@index([status, createdAt])
+  @@index([companyId, status])
+}
+
+model AcademicResearchInterest {
+  id            String                          @id @default(cuid()) @db.VarChar(30)
+  opportunityId String                          @db.VarChar(30)
+  academicianId String                          @db.VarChar(30)
+  message       String                          @db.Text
+  status        AcademicResearchInterestStatus @default(PENDING)
+  opportunity   Opportunity                     @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  academician   User                             @relation(fields: [academicianId], references: [id], onDelete: Cascade)
+  createdAt     DateTime                        @default(now())
+  updatedAt     DateTime                        @updatedAt
+
+  @@unique([opportunityId, academicianId])
+  @@index([opportunityId, status, createdAt])
+  @@index([academicianId, createdAt])
+}
+
+model AcademicPlacementReport {
+  id                 String   @id @default(cuid()) @db.VarChar(30)
+  ownerId            String   @db.VarChar(30)
+  reportingYear      Int
+  department         String   @db.VarChar(191)
+  cohortSize         Int
+  placedCount        Int
+  averagePackageLpa  Decimal? @db.Decimal(8, 2)
+  highestPackageLpa  Decimal? @db.Decimal(8, 2)
+  owner              User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@unique([ownerId, reportingYear, department])
+  @@index([ownerId, reportingYear])
+}
+
+model LearningProgram {
+  id            String                     @id @default(cuid()) @db.VarChar(30)
+  companyId     String                     @db.VarChar(30)
+  title         String                     @db.VarChar(191)
+  type          LearningProgramType
+  description   String                     @db.Text
+  duration      String                     @db.VarChar(100)
+  seats         Int
+  enrolledCount Int                        @default(0)
+  skills        String                     @db.Text
+  status        LearningProgramStatus      @default(OPEN)
+  company       Company                    @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  enrollments   LearningProgramEnrollment[]
+  createdAt     DateTime                   @default(now())
+  updatedAt     DateTime                   @updatedAt
+
+  @@index([companyId, status, createdAt])
+}
+
+model LearningProgramEnrollment {
+  id            String         @id @default(cuid()) @db.VarChar(30)
+  programId     String         @db.VarChar(30)
+  academicianId String         @db.VarChar(30)
+  program       LearningProgram @relation(fields: [programId], references: [id], onDelete: Cascade)
+  academician   User           @relation(fields: [academicianId], references: [id], onDelete: Cascade)
+  createdAt     DateTime       @default(now())
+
+  @@unique([programId, academicianId])
+  @@index([academicianId, createdAt])
+}
+
+model Application {
+  id            String            @id @default(cuid()) @db.VarChar(30)
+  candidateId   String            @db.VarChar(30)
+  opportunityId String            @db.VarChar(30)
+  coverLetter   String?           @db.Text
+  status        ApplicationStatus @default(SUBMITTED)
+  candidate     User              @relation("CandidateApplications", fields: [candidateId], references: [id], onDelete: Cascade)
+  opportunity   Opportunity       @relation(fields: [opportunityId], references: [id], onDelete: Cascade)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@unique([candidateId, opportunityId])
+  @@index([opportunityId, status])
+}
+
+model Session {
+  sid       String   @id @db.VarChar(255)
+  data      String   @db.LongText
+  expiresAt DateTime @db.DateTime(3)
+
+  @@index([expiresAt])
+}
+
+model AssessmentAttempt {
+  id              String         @id @default(cuid()) @db.VarChar(30)
+  candidateId     String         @db.VarChar(30)
+  type            AssessmentType
+  targetRole      String         @db.VarChar(100)
+  score           Int
+  maxScore        Int
+  answers         String         @db.LongText
+  guidance        String?        @db.LongText
+  geminiConsentAt DateTime?
+  candidate       User           @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt       DateTime       @default(now())
+
+  @@index([candidateId, createdAt])
+}
+
+model CandidateProject {
+  id            String                 @id @default(cuid()) @db.VarChar(30)
+  candidateId   String                 @db.VarChar(30)
+  title         String                 @db.VarChar(191)
+  description   String                 @db.Text
+  technologies  String                 @db.Text
+  repositoryUrl String?                @db.VarChar(2048)
+  liveUrl       String?                @db.VarChar(2048)
+  status        CandidateProjectStatus @default(COMPLETED)
+  startedAt     DateTime?              @db.Date
+  completedAt   DateTime?              @db.Date
+  candidate     User                   @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+
+  @@index([candidateId, createdAt])
+}
+
+model CandidateCertification {
+  id            String    @id @default(cuid()) @db.VarChar(30)
+  candidateId   String    @db.VarChar(30)
+  title         String    @db.VarChar(191)
+  issuer        String    @db.VarChar(191)
+  credentialId  String?   @db.VarChar(100)
+  credentialUrl String?   @db.VarChar(2048)
+  issuedAt      DateTime? @db.Date
+  expiresAt     DateTime? @db.Date
+  candidate     User      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([candidateId, createdAt])
+}
+
+model PortfolioLink {
+  id          String   @id @default(cuid()) @db.VarChar(30)
+  candidateId String   @db.VarChar(30)
+  label       String   @db.VarChar(80)
+  url         String   @db.VarChar(2048)
+  candidate   User     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([candidateId, createdAt])
+}
+
+model CollaborationEvent {
+  id              String                           @id @default(cuid()) @db.VarChar(30)
+  createdById     String                           @db.VarChar(30)
+  title           String                           @db.VarChar(191)
+  category        String                           @db.VarChar(60)
+  description     String                           @db.Text
+  startsAt        DateTime
+  endsAt          DateTime?
+  location        String?                          @db.VarChar(191)
+  meetingUrl      String?                          @db.VarChar(2048)
+  capacity        Int?
+  registeredCount Int                              @default(0)
+  cancelledAt     DateTime?
+  createdBy       User                             @relation("CollaborationEventOwner", fields: [createdById], references: [id], onDelete: Cascade)
+  registrations   CollaborationEventRegistration[]
+  createdAt       DateTime                         @default(now())
+  updatedAt       DateTime                         @updatedAt
+
+  @@index([startsAt, cancelledAt])
+  @@index([createdById, startsAt])
+}
+
+model CollaborationEventRegistration {
+  id          String             @id @default(cuid()) @db.VarChar(30)
+  eventId     String             @db.VarChar(30)
+  candidateId String             @db.VarChar(30)
+  event       CollaborationEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  candidate   User               @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt   DateTime           @default(now())
+
+  @@unique([eventId, candidateId])
+  @@index([candidateId, createdAt])
+}
+
+model MentorProfile {
+  id                String              @id @default(cuid()) @db.VarChar(30)
+  userId            String              @unique @db.VarChar(30)
+  headline          String              @db.VarChar(191)
+  bio               String              @db.Text
+  expertise         String              @db.Text
+  acceptingRequests Boolean             @default(true)
+  user              User                @relation("MentorProfileOwner", fields: [userId], references: [id], onDelete: Cascade)
+  requests          MentorshipRequest[]
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  @@index([acceptingRequests, createdAt])
+}
+
+model MentorshipRequest {
+  id              String                  @id @default(cuid()) @db.VarChar(30)
+  candidateId     String                  @db.VarChar(30)
+  mentorProfileId String                  @db.VarChar(30)
+  topic           String                  @db.VarChar(191)
+  message         String                  @db.Text
+  status          MentorshipRequestStatus @default(PENDING)
+  scheduledAt     DateTime?
+  meetingUrl      String?                 @db.VarChar(2048)
+  activePairKey   String?                 @unique @db.VarChar(64)
+  candidate       User                    @relation("CandidateMentorshipRequests", fields: [candidateId], references: [id], onDelete: Cascade)
+  mentorProfile   MentorProfile           @relation(fields: [mentorProfileId], references: [id], onDelete: Cascade)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+
+  @@index([candidateId, createdAt])
+  @@index([mentorProfileId, status, createdAt])
+}
+
+model InnovationChallenge {
+  id          String                    @id @default(cuid()) @db.VarChar(30)
+  companyId   String                    @db.VarChar(30)
+  title       String                    @db.VarChar(191)
+  domain      String                    @db.VarChar(100)
+  description String                    @db.Text
+  prize       String?                   @db.VarChar(191)
+  deadline    DateTime
+  status      InnovationChallengeStatus @default(OPEN)
+  company     Company                   @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  entries     ChallengeEntry[]
+  invitations ChallengeTeamInvitation[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([status, deadline])
+  @@index([companyId, status, deadline])
+}
+
+model ChallengeEntry {
+  id          String                    @id @default(cuid()) @db.VarChar(30)
+  challengeId String                    @db.VarChar(30)
+  candidateId String                    @db.VarChar(30)
+  type        ChallengeEntryType
+  proposal    String                    @db.Text
+  projectUrl  String?                   @db.VarChar(2048)
+  status      ChallengeEntryStatus      @default(SUBMITTED)
+  challenge   InnovationChallenge       @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  candidate   User                      @relation("ChallengeEntryOwner", fields: [candidateId], references: [id], onDelete: Cascade)
+  invitations ChallengeTeamInvitation[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@unique([challengeId, candidateId])
+  @@index([challengeId, status, createdAt])
+  @@index([candidateId, createdAt])
+}
+
+model ChallengeTeamInvitation {
+  id           String                    @id @default(cuid()) @db.VarChar(30)
+  challengeId  String                    @db.VarChar(30)
+  entryId      String                    @db.VarChar(30)
+  candidateId  String                    @db.VarChar(30)
+  invitedEmail String                    @db.VarChar(191)
+  status       ChallengeInvitationStatus @default(PENDING)
+  challenge    InnovationChallenge       @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  entry        ChallengeEntry            @relation(fields: [entryId], references: [id], onDelete: Cascade)
+  candidate    User                      @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  createdAt    DateTime                  @default(now())
+  updatedAt    DateTime                  @updatedAt
+
+  @@unique([challengeId, candidateId])
+  @@index([candidateId, status, createdAt])
+  @@index([entryId, status])
+}
