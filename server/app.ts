@@ -29,6 +29,7 @@ import { errorHandler } from "./errors";
 import { prisma } from "./prisma";
 
 export const app = express();
+app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(express.json({ limit: "64kb" }));
