@@ -2223,8 +2223,27 @@ function CollaborateTab({
 // ─── Auth Components ──────────────────────────────────────────────────────────
 
 function SBLogo({ size = 36 }: { size?: number }) {
-  return <img src={sbLogo} alt="SkillBridge" width={size} height={size} style={{ objectFit: "contain", flexShrink: 0 }} />;
+  return (
+    <img
+      src={sbLogo}
+      alt="SkillBridge Logo"
+      width={size}
+      height={size}
+      style={{
+        width: size,
+        height: size,
+        objectFit: "contain",
+        flexShrink: 0,
+        display: "block",
+        visibility: "visible",
+      }}
+      onError={(e) => {
+        console.error("SkillBridge logo failed to load:", e.currentTarget.src);
+      }}
+    />
+  );
 }
+
 
 function AuthField({ label, type = "text", value, onChange, placeholder }: {
   label: string; type?: string; value: string; onChange: (v: string) => void; placeholder?: string;
